@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тест по информатике</title>
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.container {
+  width: 95%;
+  max-width: 700px;
+  background: white;
+  padding: 35px;
+  border-radius: 25px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+  text-align: center;
+  position: relative;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: 2px solid #ccc;
+  font-size: 16px;
+}
+
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#startBtn {
+  width: 100%;
+  background: #27ae60;
+  color: white;
+}
+
+#startBtn:disabled {
+  background: gray;
+}
+
+#nextBtn {
+  background: #3498db;
+  color: white;
+  width: 48%;
+}
+
+#finishBtn {
+  background: #e67e22;
+  color: white;
+  width: 48%;
+}
+
+#restartBtn {
+  background: #e74c3c;
+  color: white;
+  margin-top: 20px;
+}
+
+#buttons {
+  display: flex;
+  justify-content: space-between;
+}
+
+#questionText {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 25px;
+}
+
+.answers {
+  text-align: left;
+}
+
+.answers label {
+  display: block;
+  background: #f5f6fa;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 12px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.answers label:hover {
+  background: #dfe6e9;
+}
+
+#result h1 {
+  font-size: 40px;
+}
+
+#progressContainer {
+  width: 100%;
+  background: #dfe6e9;
+  border-radius: 12px;
+  height: 20px;
+  margin-bottom: 20px;
+}
+
+#progressBar {
+  height: 100%;
+  width: 0%;
+  background: #3498db;
+  border-radius: 12px;
+  transition: width 0.3s;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+<div id="startContainer">
+  <h2>Введите данные</h2>
+  <input id="nameInput" placeholder="Имя" autocomplete="off">
+  <input id="surnameInput" placeholder="Фамилия" autocomplete="off">
+  <input id="groupInput" placeholder="Группа" autocomplete="off">
+  <button id="startBtn" disabled>Начать тест</button>
+</div>
+
+<div id="testContainer" style="display:none;">
+  <div id="progressContainer">
+    <div id="progressBar"></div>
+  </div>
+  <h3 id="questionText"></h3>
+  <div id="answersContainer" class="answers"></div>
+
+  <div id="buttons">
+    <button id="nextBtn">Следующий</button>
+    <button id="finishBtn" style="display:none;">Завершить</button>
+  </div>
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+// Очистка localStorage при загрузке
+localStorage.clear();
+
+// Пароль для перезапуска
+const PASSWORD = "4321";
+
+// Список всех вопросов
+const allQuestions = [
+  { q: "Что такое переменная?", options: ["Область памяти", "Операция", "Команда"], answer: 0 },
+  { q: "Что такое алгоритм?", options: ["Множество правил", "Процесс выполнения", "Текст"], answer: 0 },
+  { q: "Что такое цикл?", options: ["Повтор действий", "Условие", "Переменная"], answer: 0 },
+  { q: "Что такое массив?", options: ["Структура данных", "Цикл", "Переменная"], answer: 0 },
+  { q: "Что обозначает слово 'операционная система'?", options: ["Программа", "Операция", "Устройство"], answer: 0 },
+  { q: "Что такое байт?", options: ["Единица хранения данных", "Операция", "Модель"], answer: 0 },
+  { q: "Что означает слово 'операция' в программировании?", options: ["Действие", "Объект", "Функция"], answer: 0 },
+  { q: "Что такой компилятор?", options: ["Программа для перевода кода", "Инструмент", "Команда"], answer: 0 },
+  { q: "Что такое память?", options: ["Место хранения данных", "Процессор", "Ввод"], answer: 0 },
+  { q: "Что такое функция?", options: ["Подпрограмма", "Цикл", "Массив"], answer: 0 },
+  { q: "Что такое IP-адрес?", options: ["Адрес компьютера в сети", "Имя домена", "Тип файла"], answer: 0 },
+  { q: "Что такое операционная система?", options: ["Программа, управляющая ресурсами компьютера", "Тип файла", "Язык программирования"], answer: 0 },
+  { q: "Что такое USB?", options: ["Интерфейс для подключения устройств", "Протокол передачи данных", "Модель процессора"], answer: 0 },
+  { q: "Что такое бит?", options: ["Минимальный элемент информации", "Блок данных", "Инструкция"], answer: 0 },
+  { q: "Что такое веб-сайт?", options: ["Множество страниц в интернете", "Программа", "Устройство"], answer: 0 },
+  { q: "Что такое программа?", options: ["Набор инструкций для компьютера", "Тип данных", "Операция"], answer: 0 },
+  { q: "Что такое база данных?", options: ["Организованная коллекция данных", "Тип файла", "Программа"], answer: 0 },
+  { q: "Что такое условие?", options: ["Проверка логики", "Цикл", "Переменная"], answer: 0 },
+  { q: "Что такое сервер?", options: ["Компьютер, дающий ресурсы", "Программа", "Кабель"], answer: 0 },
+  { q: "Что такое интернет?", options: ["Глобальная сеть", "Программа", "Устройство"], answer: 0 },
+  { q: "Что такое браузер?", options: ["Программа для сайтов", "Сервер", "Файл"], answer: 0 },
+  { q: "Что такое файл?", options: ["Набор данных", "Программа", "Операция"], answer: 0 },
+  { q: "Что такое процессор?", options: ["Обработка данных", "Память", "Диск"], answer: 0 },
+  { q: "Что такое RAM?", options: ["Временная память", "Диск", "Процессор"], answer: 0 },
+  { q: "Что такое HTML?", options: ["Язык разметки", "Программа", "Сервер"], answer: 0 },
+  { q: "Что такое CSS?", options: ["Стили", "База данных", "Код"], answer: 0 },
+  { q: "Что такое JavaScript?", options: ["Язык программирования", "Файл", "Браузер"], answer: 0 }
+];
+
+// элементы
+const startBtn = document.getElementById("startBtn");
+const nameInput = document.getElementById("nameInput");
+const surnameInput = document.getElementById("surnameInput");
+const groupInput = document.getElementById("groupInput");
+
+const testContainer = document.getElementById("testContainer");
+const questionText = document.getElementById("questionText");
+const answersContainer = document.getElementById("answersContainer");
+const progressBar = document.getElementById("progressBar");
+
+const nextBtn = document.getElementById("nextBtn");
+const finishBtn = document.getElementById("finishBtn");
+const resultDiv = document.getElementById("result");
+
+let questions = [];
+let current = 0;
+let answers = [];
+let user = {};
+
+// включение кнопки старта
+function checkInputs() {
+  startBtn.disabled = !(nameInput.value && surnameInput.value && groupInput.value);
+}
+nameInput.oninput = surnameInput.oninput = groupInput.oninput = checkInputs;
+
+// случайные 10 вопросов
+function getRandomQuestions(arr, count) {
+  return arr.sort(() => 0.5 - Math.random()).slice(0, count);
+}
+
+// перемешивание вариантов
+function shuffleOptions(question) {
+  const opts = question.options.map((o,i) => ({option: o, index: i}));
+  for(let i = opts.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  const newAnswer = opts.findIndex(o=>o.index===question.answer);
+  question.options = opts.map(o=>o.option);
+  question.answer = newAnswer;
+  return question;
+}
+
+// запуск теста
+startBtn.onclick = () => {
+  localStorage.clear();
+  user = { name:nameInput.value, surname:surnameInput.value, group:groupInput.value };
+  questions = getRandomQuestions([...allQuestions], 10);
+  startContainer.style.display = "none";
+  testContainer.style.display = "block";
+  current = 0;
+  answers = [];
+  showQuestion();
+};
+
+function updateProgress() {
+  progressBar.style.width = (current/10*100) + "%";
+}
+
+function showQuestion() {
+  let q = shuffleOptions(questions[current]);
+  questionText.innerText = `Вопрос ${current+1} / 10: ${q.q}`;
+  answersContainer.innerHTML = "";
+  updateProgress();
+
+  q.options.forEach((opt,i)=>{
+    answersContainer.innerHTML += `
+      <label>
+        <input type="radio" name="answer" value="${i}">
+        <span>${opt}</span>
+      </label>
+    `;
+  });
+
+  if(current===9){
+    nextBtn.style.display="none";
+    finishBtn.style.display="inline-block";
+  } else {
+    nextBtn.style.display="inline-block";
+    finishBtn.style.display="none";
+  }
+}
+
+nextBtn.onclick = () => {
+  const selected = document.querySelector('input[name="answer"]:checked');
+  if(!selected) return alert("Выбери ответ");
+  answers[current] = Number(selected.value);
+  current++;
+  showQuestion();
+};
+
+finishBtn.onclick = () => {
+  const selected = document.querySelector('input[name="answer"]:checked');
+  if(selected) answers[current] = Number(selected.value);
+  showResult();
+};
+
+function showResult() {
+  let score = 0;
+  questions.forEach((q,i)=>{if(answers[i]===q.answer) score++;});
+  testContainer.style.display="none";
+  progressBar.style.width="100%";
+
+  resultDiv.innerHTML = `
+    <h2>Результат</h2>
+    <p>${user.name} ${user.surname}</p>
+    <h1>${score} / 10</h1>
+    <button id="restartBtn">Начать заново</button>
+  `;
+
+  document.getElementById("restartBtn").onclick = () => {
+    const pass = prompt("Пароль:");
+    if(pass===PASSWORD) location.reload();
+    else alert("Неверный пароль");
+  };
+
+  // Excel экспорт
+  const data = [["Имя","Фамилия","Группа","Баллы"],[user.name,user.surname,user.group,score]];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"Результаты");
+  XLSX.writeFile(wb,"result.xlsx");
+}
+</script>
+
+</body>
+</html>
